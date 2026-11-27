@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Dossier technique – Mise en production</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+  :root {
+    --ink: #1d2430; --muted: #5b6575; --line: #d9dee6; --soft: #f4f6f9;
+    --accent: #3556a8; --accent-soft: #e8eefb;
+    --ok: #1f7a4a; --ok-soft: #e6f4ec; --warn: #9a5b00; --warn-soft: #fdf3e2;
+    --crit: #a1262b; --crit-soft: #fbe9ea;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); font-size: 10pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { line-height: 1.25; color: var(--ink); }
+  h1 { font-size: 20pt; margin: 0 0 6mm; padding-bottom: 3mm; border-bottom: 2px solid var(--accent); }
+  h2 { font-size: 13pt; margin: 7mm 0 2.5mm; color: var(--accent); }
+  h3 { font-size: 11pt; margin: 5mm 0 2mm; }
+  p { margin: 0 0 2.5mm; }
+  ul { margin: 0 0 3mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.6pt; background: var(--soft); padding: 0.2mm 1mm; border-radius: 1mm; }
+  pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.2pt; background: #1f2633; color: #e6e9ef; padding: 3mm 4mm; border-radius: 2mm; white-space: pre-wrap; margin: 0 0 3mm; page-break-inside: avoid; }
+  pre .c { color: #8fa1b8; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 8.6pt; }
+  th { background: var(--accent); color: #fff; text-align: left; padding: 1.6mm 2mm; font-weight: 600; }
+  td { padding: 1.6mm 2mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr { page-break-inside: avoid; }
+  tbody tr:nth-child(even) td { background: #fafbfc; }
+  .section { page-break-before: always; }
+  .flow > h1, .flow h1 { margin-top: 10mm; }
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+  .note, .card, .kpis { break-inside: avoid; page-break-inside: avoid; }
+  .shots figure img { max-height: 62mm; object-fit: cover; object-position: top; }
+  .muted { color: var(--muted); }
+  .small { font-size: 8.6pt; }
+  .pill { display: inline-block; padding: 0.3mm 2mm; border-radius: 10mm; font-size: 7.8pt; font-weight: 600; white-space: nowrap; }
+  .p-crit { background: var(--crit-soft); color: var(--crit); }
+  .p-high { background: var(--warn-soft); color: var(--warn); }
+  .p-mid { background: var(--accent-soft); color: var(--accent); }
+  .p-low { background: var(--soft); color: var(--muted); }
+  .p-ok { background: var(--ok-soft); color: var(--ok); }
+  .note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 2.5mm 4mm; margin: 0 0 4mm; border-radius: 0 2mm 2mm 0; }
+  .note.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .note.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-bottom: 4mm; }
+  .card { border: 1px solid var(--line); border-radius: 2mm; padding: 3mm 4mm; }
+  .card h3 { margin-top: 0; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 0 0 5mm; }
+  .kpi { border: 1px solid var(--line); border-radius: 2mm; padding: 3mm; text-align: center; }
+  .kpi b { display: block; font-size: 17pt; color: var(--accent); line-height: 1.1; }
+  .kpi span { font-size: 8pt; color: var(--muted); }
+  figure { margin: 0 0 5mm; page-break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 2mm; display: block; }
+  figcaption { font-size: 8.4pt; color: var(--muted); margin-top: 1.5mm; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .diagram { width: 100%; margin: 2mm 0 4mm; }
+
+  /* Page de garde */
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .top { margin-top: 30mm; }
+  .cover .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-size: 9pt; }
+  .cover h1 { font-size: 28pt; border: none; margin: 4mm 0 3mm; padding: 0; }
+  .cover .sub { font-size: 13pt; color: var(--muted); margin-bottom: 14mm; }
+  .cover table { width: auto; font-size: 10pt; }
+  .cover td { border: none; padding: 1.2mm 6mm 1.2mm 0; background: none !important; }
+  .cover td:first-child { color: var(--muted); }
+  .toc { columns: 2; column-gap: 8mm; font-size: 9.6pt; padding-left: 5mm; }
+  .toc li { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============ PAGE DE GARDE ============ -->
+<div class="cover">
+  <div class="top">
+    <div class="eyebrow">Examen blanc · Mise en production et maintenance applicative</div>
+    <h1>Dossier technique</h1>
+    <div class="sub">Application To-Do List — React · Node.js / Express · MongoDB</div>
+    <table>
+      <tr><td>Auteur</td><td>Thomas Zeryouh</td></tr>
+      <tr><td>Date</td><td>27 novembre 2026</td></tr>
+      <tr><td>Version documentée</td><td>1.1.0</td></tr>
+      <tr><td>Dépôt</td><td>github.com/teetom3/examen_blanc</td></tr>
+      <tr><td>Production</td><td>https://todo.teetom.eu</td></tr>
+      <tr><td>Préproduction</td><td>https://preprod-todo.teetom.eu</td></tr>
+    </table>
+  </div>
+  <div>
+    <h3>Sommaire</h3>
+    <ol class="toc">
+      <li>Synthèse</li>
+      <li>Architecture, hébergement, DNS et HTTPS (E21–E23)</li>
+      <li>Conteneurisation (E24)</li>
+      <li>CI/CD et environnements (E24)</li>
+      <li>Détection et correction des bugs (E27)</li>
+      <li>Failles de sécurité (E28)</li>
+      <li>Tests et validation</li>
+      <li>Journalisation (E25)</li>
+      <li>Monitoring et alertes (E26)</li>
+      <li>Documentation et journal des évolutions (E29)</li>
+      <li>Limites et améliorations</li>
+      <li>Annexe : commandes utiles</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ============ 1. SYNTHÈSE ============ -->
+<div class="section">
+<h1>1. Synthèse</h1>
+<p>L'application fournie était une To-Do List volontairement bugguée et vulnérable. Elle a été corrigée, sécurisée, testée, conteneurisée, puis déployée automatiquement sur un VPS, avec deux environnements (préproduction et production), un pipeline CI/CD, une journalisation structurée et un monitoring complet.</p>
+
+<div class="kpis">
+  <div class="kpi"><b>14</b><span>bugs corrigés</span></div>
+  <div class="kpi"><b>10</b><span>failles corrigées ou analysées</span></div>
+  <div class="kpi"><b>59</b><span>vérifications automatisées<br>(33 backend · 14 frontend · 12 navigateur)</span></div>
+  <div class="kpi"><b>0</b><span>vulnérabilité haute ou critique<br>(npm audit, dépendances de production)</span></div>
+</div>
+
+<table>
+  <thead><tr><th style="width:16%">Compétence</th><th style="width:44%">Réalisation</th><th>Où le trouver</th></tr></thead>
+  <tbody>
+    <tr><td><b>E21–E23</b> Hébergement, DNS, sécurité</td><td>VPS Ubuntu, Nginx en reverse proxy, 2 sous-domaines, certificats Let's Encrypt renouvelés automatiquement ; architecture cible cloud proposée</td><td>Section 2</td></tr>
+    <tr><td><b>E24</b> Conteneurisation</td><td>2 Dockerfiles (multi-stage, utilisateur non-root), 3 fichiers Docker Compose (dev, prod, monitoring)</td><td>Section 3 · <code>Dockerfile</code>, <code>docker-compose*.yml</code></td></tr>
+    <tr><td><b>E24</b> CI/CD</td><td>GitHub Actions : installation, audit, tests, build, push des images, déploiement ; <code>develop</code> → préprod, <code>main</code> → prod</td><td>Section 4 · <code>.github/workflows/ci-cd.yml</code></td></tr>
+    <tr><td><b>E25</b> Journalisation</td><td>Winston : logs JSON, niveaux, rotation des fichiers, journal de chaque requête</td><td>Section 8 · <code>config/logger.js</code></td></tr>
+    <tr><td><b>E26</b> Monitoring</td><td>Prometheus (5 alertes), Grafana (tableau de bord de 12 panneaux), Uptime Kuma (disponibilité et certificats)</td><td>Section 9 · <code>monitoring/</code></td></tr>
+    <tr><td><b>E27</b> Bugs</td><td>14 bugs corrigés, chacun couvert par un test</td><td>Section 5 · <code>CHANGELOG.md</code></td></tr>
+    <tr><td><b>E28</b> Sécurité</td><td>IDOR, injection NoSQL, validation, force brute, CORS, secret JWT, en-têtes HTTP, XSS, dépendances</td><td>Section 6 · <code>CHANGELOG.md</code></td></tr>
+    <tr><td><b>E29</b> Documentation</td><td>JSDoc sur toutes les routes et composants, CHANGELOG, README en 7 sections, ce dossier</td><td>Section 10</td></tr>
+  </tbody>
+</table>
+
+<div class="note"><b>État du déploiement.</b> Les versions 1.0.0 (conteneurisation, CI/CD, logs, monitoring) et 1.0.1 (dépendances) sont en production. La version 1.1.0 (bugs et failles) est validée en local : tests automatisés et tests dans le navigateur. Elle suit le circuit normal : branche <code>develop</code> → préproduction → vérification → branche <code>main</code> → production.</div>
+</div>
+
+<!-- ============ 2. ARCHITECTURE ============ -->
+<div class="section">
+<h1>2. Architecture, hébergement, DNS et HTTPS (E21–E23)</h1>
+
+<h2>Architecture en place</h2>
+<p>L'application est hébergée sur un VPS Ubuntu 24.04 qui héberge déjà une autre application (Laravel + MySQL). Elle est <b>totalement isolée</b> de cette application : dossiers séparés, conteneurs Docker, bases de données distinctes. Les deux ne partagent que le Nginx du serveur, auquel on a seulement <b>ajouté</b> des fichiers de configuration.</p>
+
+<svg class="diagram" viewBox="0 0 760 330" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b6575"/></marker></defs>
+  <!-- Internet -->
+  <rect x="300" y="6" width="160" height="34" rx="6" fill="#f4f6f9" stroke="#5b6575"/>
+  <text x="380" y="27" text-anchor="middle" font-weight="600">Utilisateurs (Internet)</text>
+  <line x1="380" y1="40" x2="380" y2="66" stroke="#5b6575" marker-end="url(#a)"/>
+  <text x="388" y="58" fill="#5b6575">HTTPS 443</text>
+  <!-- VPS -->
+  <rect x="10" y="70" width="740" height="252" rx="8" fill="none" stroke="#3556a8" stroke-dasharray="5 4"/>
+  <text x="22" y="88" fill="#3556a8" font-weight="600">VPS Ubuntu 24.04 — 72.61.162.72</text>
+  <!-- Nginx -->
+  <rect x="230" y="96" width="300" height="40" rx="6" fill="#e8eefb" stroke="#3556a8"/>
+  <text x="380" y="113" text-anchor="middle" font-weight="600">Nginx du serveur + certificats Let's Encrypt</text>
+  <text x="380" y="128" text-anchor="middle" fill="#5b6575" font-size="10">aiguillage par nom de domaine (server_name)</text>
+  <!-- arrows -->
+  <line x1="270" y1="136" x2="110" y2="170" stroke="#5b6575" marker-end="url(#a)"/>
+  <line x1="380" y1="136" x2="380" y2="170" stroke="#5b6575" marker-end="url(#a)"/>
+  <line x1="490" y1="136" x2="640" y2="170" stroke="#5b6575" marker-end="url(#a)"/>
+  <!-- gecurie -->
+  <rect x="24" y="172" width="170" height="64" rx="6" fill="#f4f6f9" stroke="#9aa3b2"/>
+  <text x="109" y="192" text-anchor="middle" font-weight="600">Autre application</text>
+  <text x="109" y="208" text-anchor="middle" fill="#5b6575" font-size="10">Laravel + MySQL (hors Docker)</text>
+  <text x="109" y="224" text-anchor="middle" fill="#5b6575" font-size="10">non modifiée</text>
+  <!-- prod -->
+  <rect x="236" y="172" width="290" height="140" rx="6" fill="#e6f4ec" stroke="#1f7a4a"/>
+  <text x="381" y="190" text-anchor="middle" font-weight="600" fill="#1f7a4a">PRODUCTION — todo.teetom.eu</text>
+  <text x="381" y="204" text-anchor="middle" fill="#5b6575" font-size="10">/opt/todo-app · 127.0.0.1:8081</text>
+  <rect x="248" y="212" width="84" height="40" rx="4" fill="#fff" stroke="#1f7a4a"/>
+  <text x="290" y="229" text-anchor="middle" font-size="10" font-weight="600">frontend</text>
+  <text x="290" y="243" text-anchor="middle" font-size="9" fill="#5b6575">Nginx + React</text>
+  <rect x="340" y="212" width="84" height="40" rx="4" fill="#fff" stroke="#1f7a4a"/>
+  <text x="382" y="229" text-anchor="middle" font-size="10" font-weight="600">backend</text>
+  <text x="382" y="243" text-anchor="middle" font-size="9" fill="#5b6575">Node / Express</text>
+  <rect x="432" y="212" width="84" height="40" rx="4" fill="#fff" stroke="#1f7a4a"/>
+  <text x="474" y="229" text-anchor="middle" font-size="10" font-weight="600">mongo</text>
+  <text x="474" y="243" text-anchor="middle" font-size="9" fill="#5b6575">volume dédié</text>
+  <line x1="332" y1="232" x2="340" y2="232" stroke="#5b6575" marker-end="url(#a)"/>
+  <line x1="424" y1="232" x2="432" y2="232" stroke="#5b6575" marker-end="url(#a)"/>
+  <rect x="248" y="262" width="268" height="40" rx="4" fill="#fff" stroke="#9aa3b2" stroke-dasharray="3 3"/>
+  <text x="382" y="279" text-anchor="middle" font-size="10" font-weight="600">Prometheus · Grafana · Uptime Kuma</text>
+  <text x="382" y="293" text-anchor="middle" font-size="9" fill="#5b6575">127.0.0.1 uniquement — accès par tunnel SSH</text>
+  <!-- preprod -->
+  <rect x="548" y="172" width="190" height="96" rx="6" fill="#fdf3e2" stroke="#9a5b00"/>
+  <text x="643" y="190" text-anchor="middle" font-weight="600" fill="#9a5b00">PRÉPROD</text>
+  <text x="643" y="204" text-anchor="middle" fill="#5b6575" font-size="10">preprod-todo.teetom.eu</text>
+  <text x="643" y="218" text-anchor="middle" fill="#5b6575" font-size="10">/opt/todo-app-preprod · :8082</text>
+  <text x="643" y="240" text-anchor="middle" font-size="10">frontend · backend · mongo</text>
+  <text x="643" y="256" text-anchor="middle" font-size="9" fill="#5b6575">conteneurs et base séparés</text>
+</svg>
+
+<h2>Exposition réseau</h2>
+<table>
+  <thead><tr><th>Service</th><th>Adresse d'écoute</th><th>Accessible depuis Internet ?</th></tr></thead>
+  <tbody>
+    <tr><td>Nginx du serveur</td><td>0.0.0.0:80 et :443</td><td><span class="pill p-ok">Oui</span> seul point d'entrée ; le port 80 redirige vers HTTPS</td></tr>
+    <tr><td>Frontend prod / préprod</td><td>127.0.0.1:8081 / :8082</td><td><span class="pill p-low">Non</span> uniquement via Nginx</td></tr>
+    <tr><td>Backend, MongoDB</td><td>réseau Docker interne</td><td><span class="pill p-low">Non</span> aucun port publié</td></tr>
+    <tr><td><code>/metrics</code> (Prometheus)</td><td>backend:5000, réseau interne</td><td><span class="pill p-low">Non</span> Nginx ne relaie que <code>/api</code></td></tr>
+    <tr><td>Grafana, Prometheus, Uptime Kuma</td><td>127.0.0.1:3002 / 9091 / 3003</td><td><span class="pill p-low">Non</span> tunnel SSH : <code>ssh -L 3002:127.0.0.1:3002 …</code></td></tr>
+  </tbody>
+</table>
+
+<div class="grid2">
+  <div class="card">
+    <h3>DNS</h3>
+    <p class="small">Deux enregistrements <b>A</b> chez le registrar du domaine <code>teetom.eu</code>, avec un TTL de 3600 s :</p>
+    <p class="small"><code>todo</code> → 72.61.162.72<br><code>preprod-todo</code> → 72.61.162.72</p>
+    <p class="small">Vérification : <code>nslookup todo.teetom.eu</code>.</p>
+  </div>
+  <div class="card">
+    <h3>HTTPS</h3>
+    <p class="small">Un certificat Let's Encrypt par sous-domaine, obtenu avec <code>certbot --nginx -d &lt;domaine&gt;</code>, qui configure aussi la redirection HTTP → HTTPS. Renouvellement automatique par une tâche planifiée, vérifié avec <code>certbot renew --dry-run</code>. Uptime Kuma alerte 21, 14 et 7 jours avant l'expiration.</p>
+  </div>
+</div>
+
+<h2>Architecture cible chez un fournisseur cloud</h2>
+<p>Pour une mise en production à plus grande échelle, on remplacerait le VPS unique par des services managés, par exemple chez Scaleway (hébergement en France, conforme au RGPD) :</p>
+<table>
+  <thead><tr><th style="width:24%">Besoin</th><th style="width:38%">Service proposé</th><th>Bénéfice par rapport au VPS</th></tr></thead>
+  <tbody>
+    <tr><td>Conteneurs</td><td>Serverless Containers, ou Kubernetes Kapsule</td><td>Plusieurs instances, mise à l'échelle automatique, pas de serveur à maintenir</td></tr>
+    <tr><td>Base de données</td><td>MongoDB managé (Scaleway Managed MongoDB ou MongoDB Atlas)</td><td>Sauvegardes automatiques, réplication, restauration à un instant donné</td></tr>
+    <tr><td>Entrée HTTPS</td><td>Load Balancer + certificats managés</td><td>Haute disponibilité, certificats renouvelés par le fournisseur</td></tr>
+    <tr><td>Images Docker</td><td>Container Registry</td><td>Registre privé, dans la même région</td></tr>
+    <tr><td>Secrets</td><td>Secret Manager</td><td><code>JWT_SECRET</code> stocké et tourné sans fichier <code>.env</code></td></tr>
+    <tr><td>DNS</td><td>Domaines et DNS du fournisseur (ou registrar actuel)</td><td>Enregistrement CNAME vers le Load Balancer</td></tr>
+    <tr><td>Observabilité</td><td>Cockpit (Grafana managé, métriques et logs)</td><td>Rétention longue, sans maintenir Prometheus soi-même</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============ 3. CONTENEURISATION ============ -->
+<div class="flow">
+<h1>3. Conteneurisation (E24)</h1>
+<div class="grid2">
+  <div class="card">
+    <h3>Backend — <code>backend/Dockerfile</code></h3>
+    <ul class="small">
+      <li>Image <code>node:20-alpine</code> (légère)</li>
+      <li><code>npm ci --omit=dev</code> : uniquement les dépendances de production, versions exactes du lockfile</li>
+      <li>Exécution en utilisateur <b>non-root</b> (<code>USER node</code>)</li>
+      <li>Healthcheck Docker sur <code>/api/health</code></li>
+      <li>Dossier <code>logs/</code> monté dans un volume</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Frontend — <code>frontend/Dockerfile</code></h3>
+    <ul class="small">
+      <li><b>Multi-stage</b> : étape 1 Node compile React, étape 2 <code>nginx:alpine</code> ne contient que les fichiers compilés</li>
+      <li>Nginx sert l'application et relaie <code>/api</code> vers le backend</li>
+      <li>En-têtes de sécurité, cache des fichiers statiques</li>
+      <li>Ni sources, ni <code>node_modules</code>, ni source maps dans l'image finale</li>
+    </ul>
+  </div>
+</div>
+
+<table>
+  <thead><tr><th style="width:30%">Fichier</th><th style="width:20%">Usage</th><th>Contenu</th></tr></thead>
+  <tbody>
+    <tr><td><code>docker-compose.yml</code></td><td>Développement</td><td>Construit les images en local : mongo + backend + frontend</td></tr>
+    <tr><td><code>docker-compose.prod.yml</code></td><td>VPS (prod et préprod)</td><td>Télécharge les images depuis GitHub Container Registry, tag fourni par la CI. Variables lues dans le <code>.env</code> de chaque environnement</td></tr>
+    <tr><td><code>docker-compose.monitoring.yml</code></td><td>Production</td><td>Prometheus, Grafana, Uptime Kuma, ajoutés au fichier précédent</td></tr>
+  </tbody>
+</table>
+<p>Tous les services ont <code>restart: unless-stopped</code> : ils redémarrent seuls après un plantage ou un redémarrage du serveur. MongoDB attend d'être en bonne santé (<code>healthcheck</code>) avant le démarrage du backend.</p>
+
+<div class="note"><b>Isolation des environnements.</b> Chaque environnement a son dossier et son <code>.env</code>, avec un <code>COMPOSE_PROJECT_NAME</code> différent (<code>todo-prod</code>, <code>todo-preprod</code>). Docker crée donc des conteneurs, un réseau et des volumes séparés : la préproduction ne peut pas toucher aux données de production.</div>
+</div>
+
+<!-- ============ 4. CI/CD ============ -->
+<div class="flow">
+<h1>4. CI/CD et environnements (E24)</h1>
+<p>Pipeline GitHub Actions (<code>.github/workflows/ci-cd.yml</code>), déclenché à chaque push et à chaque pull request sur <code>main</code> et <code>develop</code>.</p>
+
+<svg class="diagram" viewBox="0 0 760 120" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+  <defs><marker id="b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b6575"/></marker></defs>
+  <rect x="4" y="8" width="150" height="46" rx="6" fill="#e8eefb" stroke="#3556a8"/>
+  <text x="79" y="27" text-anchor="middle" font-weight="600">1. Backend</text>
+  <text x="79" y="43" text-anchor="middle" font-size="9.5" fill="#5b6575">npm ci · audit · 33 tests</text>
+  <rect x="4" y="66" width="150" height="46" rx="6" fill="#e8eefb" stroke="#3556a8"/>
+  <text x="79" y="85" text-anchor="middle" font-weight="600">2. Frontend</text>
+  <text x="79" y="101" text-anchor="middle" font-size="9.5" fill="#5b6575">npm ci · audit · 14 tests · build</text>
+  <line x1="154" y1="31" x2="210" y2="56" stroke="#5b6575" marker-end="url(#b)"/>
+  <line x1="154" y1="89" x2="210" y2="64" stroke="#5b6575" marker-end="url(#b)"/>
+  <rect x="214" y="36" width="170" height="46" rx="6" fill="#e8eefb" stroke="#3556a8"/>
+  <text x="299" y="55" text-anchor="middle" font-weight="600">3. Build &amp; push images</text>
+  <text x="299" y="71" text-anchor="middle" font-size="9.5" fill="#5b6575">ghcr.io · tag :sha + :latest/:develop</text>
+  <line x1="384" y1="59" x2="420" y2="59" stroke="#5b6575" marker-end="url(#b)"/>
+  <rect x="424" y="36" width="170" height="46" rx="6" fill="#e8eefb" stroke="#3556a8"/>
+  <text x="509" y="55" text-anchor="middle" font-weight="600">4. Déploiement SSH</text>
+  <text x="509" y="71" text-anchor="middle" font-size="9.5" fill="#5b6575">pull · up -d · vérif. /api/health</text>
+  <line x1="594" y1="52" x2="630" y2="30" stroke="#5b6575" marker-end="url(#b)"/>
+  <line x1="594" y1="66" x2="630" y2="88" stroke="#5b6575" marker-end="url(#b)"/>
+  <rect x="634" y="8" width="122" height="44" rx="6" fill="#fdf3e2" stroke="#9a5b00"/>
+  <text x="695" y="26" text-anchor="middle" font-weight="600" fill="#9a5b00">Préprod</text>
+  <text x="695" y="42" text-anchor="middle" font-size="9.5" fill="#5b6575">branche develop</text>
+  <rect x="634" y="68" width="122" height="44" rx="6" fill="#e6f4ec" stroke="#1f7a4a"/>
+  <text x="695" y="86" text-anchor="middle" font-weight="600" fill="#1f7a4a">Production</text>
+  <text x="695" y="102" text-anchor="middle" font-size="9.5" fill="#5b6575">branche main</text>
+</svg>
+
+<table>
+  <thead><tr><th style="width:22%">Étape</th><th>Détail</th></tr></thead>
+  <tbody>
+    <tr><td>1–2. Installation</td><td><code>npm ci</code> installe les versions exactes du <code>package-lock.json</code> (build reproductible), avec un cache npm entre les exécutions</td></tr>
+    <tr><td>1–2. Audit</td><td><code>npm audit --omit=dev --audit-level=high</code> : le pipeline s'arrête si une dépendance de production a une faille haute ou critique</td></tr>
+    <tr><td>1–2. Tests</td><td>Backend : vraie base MongoDB démarrée comme service de la CI. Frontend : tests de composants, puis build de production</td></tr>
+    <tr><td>3. Images</td><td>Construites seulement après des tests réussis, et seulement sur un push (pas sur les pull requests). Cache des couches Docker entre les exécutions</td></tr>
+    <tr><td>4. Déploiement</td><td>Copie des fichiers compose sur le VPS (SCP), connexion SSH avec une clé dédiée, <code>docker compose pull</code> puis <code>up -d</code>. Le job attend que <code>/api/health</code> réponde ; sinon il échoue et affiche les logs du backend</td></tr>
+  </tbody>
+</table>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Flux de travail</h3>
+    <ol class="small">
+      <li>Branche de fonctionnalité → pull request vers <code>develop</code> : la CI lance les tests</li>
+      <li>Fusion dans <code>develop</code> → <b>déploiement automatique en préproduction</b></li>
+      <li>Validation en préproduction → pull request <code>develop</code> → <code>main</code></li>
+      <li>Fusion → <b>déploiement en production</b> (validation manuelle activable dans les GitHub Environments)</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>Secrets</h3>
+    <ul class="small">
+      <li><code>VPS_HOST</code>, <code>VPS_USER</code>, <code>VPS_SSH_KEY</code> : secrets GitHub</li>
+      <li>Clé SSH <b>dédiée</b> à ce projet : révocable sans toucher au déploiement de l'autre application du serveur</li>
+      <li>Registre d'images : jeton éphémère <code>GITHUB_TOKEN</code>, aucun mot de passe stocké</li>
+      <li><code>JWT_SECRET</code> : uniquement dans le <code>.env</code> de chaque serveur, jamais dans Git</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Incident : premiers pipelines bloqués par l'audit</h2>
+<div class="note warn">
+<p><b>Symptôme.</b> Les deux premiers pipelines (<code>main</code> et <code>develop</code>) ont échoué en 37 s, au job Backend.</p>
+<p><b>Cause.</b> <code>npm audit</code> a détecté 8 vulnérabilités, dont 2 critiques : <code>mongoose</code> (injection NoSQL, pollution de prototype) et <code>proxy-addr</code> (usurpation d'IP).</p>
+<p><b>Impact.</b> Aucun : le contrôle a empêché le déploiement d'une version vulnérable, ce qui est son rôle.</p>
+<p style="margin:0"><b>Correction.</b> <code>npm audit fix</code>, avec uniquement des mises à jour mineures ou de correctif (<code>mongoose</code> 7.8.7 → 7.8.14, <code>express</code> 4.21.2 → 4.22.3…), puis relance des tests. Le seuil est passé de <code>critical</code> à <code>high</code>, et le frontend est désormais audité. Les pipelines suivants ont réussi de bout en bout.</p>
+</div>
+</div>
+
+<!-- ============ 5. BUGS ============ -->
+<div class="flow">
+<h1>5. Détection et correction des bugs (E27)</h1>
+<p>Méthode : relecture du code, utilisation de l'application (inscription, connexion, ajout, modification, suppression, formulaires vides, session expirée), puis un test automatisé écrit pour chaque correction.</p>
+<table>
+  <thead><tr><th style="width:5%">#</th><th style="width:27%">Bug constaté</th><th style="width:25%">Cause</th><th>Correction</th></tr></thead>
+  <tbody>
+    <tr><td>B1</td><td>Une tâche ajoutée n'apparaît qu'après avoir rechargé la page</td><td>Fonction <code>addTask</code> vide</td><td>Ajout immédiat dans l'état React : <code>setTasks(c =&gt; [task, ...c])</code></td></tr>
+    <tr><td>B2</td><td>Aucun message en cas d'erreur (mauvais mot de passe, nom déjà pris…)</td><td>Erreurs seulement dans la console</td><td>Message de l'API affiché dans un encadré ; fonction <code>getErrorMessage</code> commune</td></tr>
+    <tr><td>B3</td><td>Titre vide → erreur 500</td><td>Aucune validation</td><td>API : 400 avec un message clair. Interface : bouton désactivé si le titre est vide ou ne contient que des espaces</td></tr>
+    <tr><td>B4</td><td>Session expirée (1 h) : la page des tâches plante sans explication</td><td>Promesse non gérée ; code HTTP <code>418 I'm a teapot</code></td><td>Code <code>401</code> + <code>TOKEN_EXPIRED</code> ; un intercepteur axios déconnecte et renvoie vers la connexion avec un message</td></tr>
+    <tr><td>B5</td><td>Impossible de marquer une tâche comme terminée</td><td>Aucun contrôle dans l'interface</td><td>Case à cocher → <code>PUT /api/tasks/:id</code>, tâche barrée</td></tr>
+    <tr><td>B6</td><td>Identifiant invalide → erreur 500</td><td><code>CastError</code> Mongoose non gérée</td><td>Vérification de l'identifiant, réponse 400</td></tr>
+    <tr><td>B7</td><td><code>/tasks</code> accessible sans connexion (page vide) ; <code>/</code> renvoie à <code>/login</code> même connecté</td><td>Redirection faite après le rendu</td><td>Composant <code>ProtectedRoute</code>, redirections selon l'état de connexion, route 404</td></tr>
+    <tr><td>B8</td><td>Après l'inscription, il faut se reconnecter ; pas de confirmation du mot de passe</td><td>Token non exploité par le frontend</td><td>Connexion automatique (201 + token), champ de confirmation</td></tr>
+    <tr><td>B9</td><td>Navigation incohérente ; <code>&lt;header&gt;</code> imbriqué</td><td>—</td><td>Liens selon l'état de connexion, lien d'inscription, HTML valide</td></tr>
+    <tr><td>B10</td><td>Défilement horizontal ; année 2025 écrite en dur</td><td><code>100vw</code> + padding du <code>body</code></td><td>Mise en page corrigée, année calculée</td></tr>
+    <tr><td>B11</td><td>JSON mal formé → 500 ; route d'API inconnue → page HTML</td><td>Cas non gérés</td><td>Réponses JSON 400, 413 et 404</td></tr>
+    <tr><td>B12</td><td>Code incompatible avec les versions récentes de Mongoose</td><td><code>findByIdAndRemove</code>, <code>useNewUrlParser</code></td><td><code>deleteOne</code>, options obsolètes retirées</td></tr>
+    <tr><td>B13</td><td>Après un redémarrage du backend, l'API répond 502 <i>(trouvé pendant les tests de monitoring)</i></td><td>Nginx garde l'IP du backend lue au démarrage</td><td>Résolution DNS dynamique (<code>resolver 127.0.0.11</code>), vérifiée en recréant le conteneur</td></tr>
+    <tr><td>B14</td><td>Grafana : requêtes 401 classées sous la route « non_trouvee »</td><td>Requête rejetée avant d'atteindre une route</td><td>Libellé basé sur le chemin réel (<code>/api/tasks/:id</code>)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============ 6. SÉCURITÉ ============ -->
+<div class="section">
+<h1>6. Failles de sécurité (E28)</h1>
+<table>
+  <thead><tr><th style="width:5%">#</th><th style="width:17%">Faille</th><th style="width:9%">Gravité</th><th style="width:30%">Risque</th><th>Correction</th></tr></thead>
+  <tbody>
+    <tr><td>S1</td><td><b>IDOR</b> sur <code>PUT</code> / <code>DELETE</code> des tâches</td><td><span class="pill p-crit">Critique</span></td><td>Tout utilisateur connecté pouvait modifier ou supprimer les tâches des autres en connaissant leur identifiant</td><td>Requêtes filtrées sur <code>{ _id, user: req.user.id }</code> ; la tâche d'un autre renvoie 404, ce qui ne révèle pas son existence</td></tr>
+    <tr><td>S2</td><td><b>Injection NoSQL</b></td><td><span class="pill p-high">Haute</span></td><td><code>{"$ne": null}</code> envoyé à la place d'un nom d'utilisateur était transmis tel quel à MongoDB</td><td>Contrôle du type de chaque champ + <code>mongoose.set('sanitizeFilter', true)</code></td></tr>
+    <tr><td>S3</td><td><b>Pas de validation des entrées</b></td><td><span class="pill p-high">Haute</span></td><td>Mot de passe d'1 caractère accepté, champs illimités, HTML dans les noms</td><td>Règles côté serveur (nom 3–30 car., mot de passe 8–128, titre ≤ 200…) répétées dans les schémas Mongoose</td></tr>
+    <tr><td>S4</td><td><b>Force brute</b> sur la connexion</td><td><span class="pill p-high">Haute</span></td><td>Nombre de tentatives illimité</td><td><code>express-rate-limit</code> : 10 échecs / 15 min / IP → 429 ; vraie IP lue derrière les 2 proxys (<code>trust proxy</code>)</td></tr>
+    <tr><td>S5</td><td><b>Secret JWT faible</b> (<code>secretkey123</code>)</td><td><span class="pill p-high">Haute</span></td><td>Qui connaît le secret peut fabriquer un token valide pour n'importe quel compte</td><td>Secret aléatoire de 64 caractères par environnement, hors Git ; refus de démarrer en production si moins de 32 caractères ; algorithme imposé</td></tr>
+    <tr><td>S6</td><td><b>CORS ouvert</b> (<code>cors()</code>)</td><td><span class="pill p-mid">Moyenne</span></td><td>N'importe quel site pouvait appeler l'API depuis le navigateur d'un utilisateur</td><td>Liste d'origines autorisées (<code>CORS_ORIGIN</code>) ; en production, aucune origine externe</td></tr>
+    <tr><td>S7</td><td><b>En-têtes de sécurité absents</b></td><td><span class="pill p-mid">Moyenne</span></td><td>Clickjacking, exposition de la technologie (<code>X-Powered-By: Express</code>)</td><td><code>helmet</code> sur l'API ; sur Nginx : CSP, <code>X-Frame-Options</code>, <code>nosniff</code>, <code>Referrer-Policy</code>, <code>server_tokens off</code></td></tr>
+    <tr><td>S8</td><td><b>XSS</b></td><td><span class="pill p-low">Analyse</span></td><td>Voir ci-dessous</td><td>Non exploitable ; CSP <code>script-src 'self'</code> ajoutée par précaution</td></tr>
+    <tr><td>S9</td><td>Requêtes volumineuses</td><td><span class="pill p-low">Faible</span></td><td>Déni de service par saturation mémoire</td><td>Limite de 10 ko sur l'API (413), 100 ko sur Nginx</td></tr>
+    <tr><td>S10</td><td>Fuite d'informations</td><td><span class="pill p-low">Faible</span></td><td>Hash du mot de passe sérialisable, messages techniques</td><td><code>toJSON</code> retire le mot de passe ; messages génériques côté client, détail seulement dans les logs</td></tr>
+    <tr><td>—</td><td>Dépendances vulnérables</td><td><span class="pill p-crit">Critique</span></td><td>Voir l'incident de la section 4</td><td>Mises à jour + audit bloquant dans la CI</td></tr>
+  </tbody>
+</table>
+
+<h2>Analyse XSS</h2>
+<p>Test réalisé : saisie de <code>&lt;script&gt;alert('test')&lt;/script&gt;</code> puis de <code>&lt;img src=x onerror=alert("XSS")&gt;</code> comme titre de tâche. <b>Résultat : aucun code exécuté.</b> React affiche <code>{task.title}</code> comme du texte et échappe automatiquement le HTML, et le projet n'utilise jamais <code>dangerouslySetInnerHTML</code>. Le titre est stocké tel quel : c'est à l'affichage qu'il doit être neutralisé, ce que React fait. Par précaution (défense en profondeur), une <b>Content-Security-Policy</b> interdit tout script qui ne provient pas du domaine. Le build a été configuré sans script en ligne (<code>INLINE_RUNTIME_CHUNK=false</code>) pour la respecter. Le test dans le navigateur confirme : aucune balise injectée, aucune alerte, aucune violation de CSP.</p>
+
+<h2>Risques acceptés</h2>
+<ul>
+  <li><b>Token dans <code>localStorage</code></b> : il serait lisible par un script injecté. Le risque est réduit par l'échappement de React et par la CSP. Une alternative plus robuste serait un cookie <code>HttpOnly</code> + <code>SameSite=Strict</code>, avec une protection CSRF.</li>
+  <li><b>Limite de tentatives par IP</b>, et non par compte : un attaquant disposant de nombreuses IP pourrait la contourner. Un verrouillage temporaire du compte compléterait la protection.</li>
+  <li><b><code>react-router</code> : 2 vulnérabilités modérées.</b> Le correctif impose la version 7, qui change l'API. Risque faible : pas de rendu côté serveur, uniquement des liens internes écrits en dur.</li>
+  <li><b>Outils de compilation (<code>react-scripts</code>)</b> : vulnérabilités qui ne concernent pas le code envoyé au navigateur. Create React App n'est plus maintenu : une migration vers Vite est recommandée.</li>
+</ul>
+</div>
+
+<!-- ============ 7. TESTS ============ -->
+<div class="section">
+<h1>7. Tests et validation</h1>
+<div class="grid2">
+  <div class="card">
+    <h3>Backend — 33 tests (Jest + Supertest)</h3>
+    <p class="small">Lancés contre une vraie base MongoDB, en local et dans la CI.</p>
+    <ul class="small">
+      <li>Inscription : création, doublon, champs vides, mot de passe court, HTML dans le nom</li>
+      <li>Connexion : mauvais mot de passe, <b>injection NoSQL</b>, succès</li>
+      <li>Authentification : sans token, token invalide (401 et non 418), <b>token expiré</b></li>
+      <li>Tâches : création, titre vide ou trop long, HTML stocké en texte, case « terminée », identifiant invalide</li>
+      <li><b>IDOR</b> : Bob ne peut ni voir, ni modifier, ni supprimer la tâche d'Alice</li>
+      <li>Sécurité HTTP : helmet, CORS, JSON mal formé, requête trop volumineuse, 404</li>
+      <li>Monitoring : <code>/api/health</code>, <code>/metrics</code></li>
+      <li><b>Force brute</b> : 429 après trop d'échecs</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Frontend — 14 tests (React Testing Library)</h3>
+    <ul class="small">
+      <li>Formulaire : bouton désactivé si le titre est vide, envoi, affichage des erreurs</li>
+      <li>Liste : <b>ajout visible sans rechargement</b>, case « terminée », <b>pas de XSS</b>, erreur de chargement</li>
+      <li>Inscription : champs vides, mot de passe court, confirmation, caractères interdits</li>
+      <li>Routes protégées : redirection si non connecté</li>
+    </ul>
+    <h3>Navigateur — 12 vérifications (Edge headless)</h3>
+    <p class="small">Parcours complet sur l'application conteneurisée, servie par Nginx avec la CSP active : redirection, messages d'erreur, inscription avec connexion automatique, ajout, case à cocher, persistance après rechargement, session expirée, absence de XSS et de violation de CSP. <b>12/12 réussies.</b></p>
+  </div>
+</div>
+
+<div class="shots">
+  <figure><img src="img/01-erreur-connexion.png"><figcaption>B2 — Message d'erreur affiché en cas de mauvais identifiants.</figcaption></figure>
+  <figure><img src="img/02-validation-inscription.png"><figcaption>S3 — Validation du mot de passe à l'inscription.</figcaption></figure>
+  <figure><img src="img/03-liste-taches.png"><figcaption>B1, B5, S8 — Tâches ajoutées immédiatement, tâche terminée barrée, tentative XSS affichée comme du simple texte.</figcaption></figure>
+  <figure><img src="img/04-session-expiree.png"><figcaption>B4 — Session invalide ou expirée : retour à la connexion avec un message.</figcaption></figure>
+</div>
+</div>
+
+<!-- ============ 8. JOURNALISATION ============ -->
+<div class="flow">
+<h1>8. Journalisation (E25)</h1>
+<p>Les <code>console.log</code> ont été remplacés par <b>Winston</b> (<code>backend/config/logger.js</code>). Un <code>console.log</code> n'a ni niveau de gravité, ni horodatage, ni contexte, n'est pas structuré, et se perd avec le terminal.</p>
+<table>
+  <thead><tr><th style="width:24%">Aspect</th><th>Mise en œuvre</th></tr></thead>
+  <tbody>
+    <tr><td>Niveaux</td><td><code>error</code> → <code>warn</code> → <code>info</code> → <code>http</code> → <code>debug</code>, réglés par <code>LOG_LEVEL</code> (prod : <code>http</code>, préprod : <code>debug</code>, désactivé pendant les tests)</td></tr>
+    <tr><td>Format</td><td>Production : une ligne <b>JSON</b> par événement, exploitable par un outil. Développement : texte coloré lisible</td></tr>
+    <tr><td>Destinations</td><td>Sortie standard, lue par <code>docker compose logs</code>, et fichiers <code>error.log</code> / <code>combined.log</code> dans un volume, avec <b>rotation</b> (5 × 5 Mo)</td></tr>
+    <tr><td>Requêtes HTTP</td><td>Middleware <code>requestLogger</code> : méthode, URL, statut, <b>durée en ms</b>, IP réelle du client ; niveau <code>warn</code> pour 4xx, <code>error</code> pour 5xx. Les healthchecks réussis ne sont pas journalisés (bruit)</td></tr>
+    <tr><td>Événements métier</td><td>Inscription, échec de connexion (avec l'IP), limite de tentatives atteinte, erreurs avec la pile d'appels</td></tr>
+  </tbody>
+</table>
+<pre>{"durationMs":129.1,"ip":"203.0.113.42","level":"http","message":"POST /api/auth/login 200",
+ "method":"POST","service":"todo-backend","status":200,"timestamp":"2026-11-27T09:45:55.989Z"}
+{"ip":"203.0.113.42","level":"warn","message":"Échec de connexion","username":"alice", ...}</pre>
+<p>Évolution possible : envoyer ces logs JSON vers Grafana Loki (via Promtail), pour les consulter et les filtrer à côté des métriques.</p>
+</div>
+
+<!-- ============ 9. MONITORING ============ -->
+<div class="section">
+<h1>9. Monitoring et alertes (E26)</h1>
+<table>
+  <thead><tr><th style="width:18%">Outil</th><th style="width:42%">Rôle</th><th>Question à laquelle il répond</th></tr></thead>
+  <tbody>
+    <tr><td><b>Prometheus</b></td><td>Collecte les métriques de l'API toutes les 15 s (bibliothèque <code>prom-client</code>), les conserve 15 jours, évalue les règles d'alerte</td><td>Comment l'application se comporte-t-elle de l'intérieur ?</td></tr>
+    <tr><td><b>Grafana</b></td><td>Tableau de bord de 12 panneaux, créé automatiquement au démarrage</td><td>Que se passe-t-il, en un coup d'œil ?</td></tr>
+    <tr><td><b>Uptime Kuma</b></td><td>Interroge <code>/api/health</code> depuis l'extérieur chaque minute, surveille les certificats, envoie les notifications</td><td>Les utilisateurs peuvent-ils accéder au site ?</td></tr>
+  </tbody>
+</table>
+
+<h2>Alertes définies</h2>
+<table>
+  <thead><tr><th style="width:18%">Alerte</th><th style="width:44%">Condition (PromQL simplifié)</th><th style="width:10%">Durée</th><th>Gravité</th></tr></thead>
+  <tbody>
+    <tr><td>ApiDown</td><td><code>up{job="todo-backend"} == 0</code></td><td>1 min</td><td><span class="pill p-crit">Critique</span></td></tr>
+    <tr><td>DatabaseDown</td><td><code>app_mongodb_connected == 0</code></td><td>1 min</td><td><span class="pill p-crit">Critique</span></td></tr>
+    <tr><td>HighLatency</td><td>p95 de <code>http_request_duration_seconds</code> &gt; 500 ms</td><td>5 min</td><td><span class="pill p-high">Avertissement</span></td></tr>
+    <tr><td>HighErrorRate</td><td>part des réponses 5xx &gt; 5 %</td><td>5 min</td><td><span class="pill p-high">Avertissement</span></td></tr>
+    <tr><td>HighMemoryUsage</td><td>mémoire du backend &gt; 300 Mo (fuite mémoire ?)</td><td>10 min</td><td><span class="pill p-high">Avertissement</span></td></tr>
+  </tbody>
+</table>
+<p class="small">La durée évite les fausses alertes : la condition doit rester vraie pendant tout ce temps. En complément, Uptime Kuma alerte si <code>/api/health</code> ne répond pas « ok » (site, API ou base hors service) et avant l'expiration d'un certificat.</p>
+
+<figure><img src="img/05-grafana.png"><figcaption>Tableau de bord Grafana « Todo App - API » pendant un test de charge : état de l'API et de MongoDB, débit, taux d'erreur, latence p50/p95/p99, répartition par route, mémoire et CPU.</figcaption></figure>
+</div>
+
+<div class="flow">
+<figure><img src="img/06-prometheus-alertes.png" style="max-height:95mm; object-fit:cover; object-position:top"><figcaption>Prometheus : les 5 règles d'alerte sont chargées et inactives (aucun incident en cours).</figcaption></figure>
+<div class="note warn"><b>Limite.</b> Uptime Kuma tourne sur le même VPS que l'application. Si le serveur entier tombe, il ne peut plus alerter. Il faudrait le compléter par une sonde externe gratuite (UptimeRobot, Better Stack) sur <code>https://todo.teetom.eu/api/health</code>.</div>
+
+<!-- ============ 10. DOCUMENTATION ============ -->
+<h1>10. Documentation et journal des évolutions (E29)</h1>
+<ul>
+  <li><b>JSDoc</b> sur toutes les routes de l'API (méthode, accès, paramètres, réponses possibles) et sur tous les composants React (rôle, props, corrections apportées).</li>
+  <li><b><code>CHANGELOG.md</code></b> au format <i>Keep a Changelog</i> : versions 1.0.0, 1.0.1 et 1.1.0, avec pour chaque bug et chaque faille la cause, la correction et les fichiers, plus les risques acceptés et l'incident CI.</li>
+  <li><b><code>README.md</code></b> : installation, journalisation, monitoring, environnements, sécurité des dépendances, bugs et failles, lancement des tests.</li>
+</ul>
+<div style="break-inside:avoid;page-break-inside:avoid">
+<p>Exemple de documentation d'une route (<code>backend/routes/tasks.js</code>) :</p>
+<pre><span class="c">/**
+ * @route   PUT /api/tasks/:id
+ * @desc    Modifie une tâche de l'utilisateur connecté (titre, description, terminée ou non).
+ * @access  Privé - uniquement le propriétaire de la tâche
+ *
+ * @param   {string} id - identifiant MongoDB de la tâche
+ * @body    {string}  [title]
+ * @body    {boolean} [isCompleted]
+ *
+ * @returns 200 Task    la tâche modifiée
+ * @returns 400 { msg } identifiant ou données invalides
+ * @returns 404 { msg } tâche inexistante OU appartenant à un autre utilisateur
+ *
+ * Correction de la faille IDOR : la recherche filtre sur { _id, user }.
+ */</span>
+router.put('/:id', async (req, res) =&gt; { ... })</pre>
+</div>
+</div>
+
+<!-- ============ 11. LIMITES ============ -->
+<div class="flow">
+<h1>11. Limites et améliorations</h1>
+<table>
+  <thead><tr><th style="width:30%">Sujet</th><th>Amélioration proposée</th></tr></thead>
+  <tbody>
+    <tr><td>Point de défaillance unique</td><td>Un seul VPS : passer à l'architecture cloud de la section 2, ou au minimum ajouter une sonde de disponibilité externe</td></tr>
+    <tr><td>Sauvegardes MongoDB</td><td>Tâche planifiée <code>mongodump</code> quotidienne, copiée hors du serveur (stockage objet), avec un test de restauration régulier</td></tr>
+    <tr><td>Notifications Prometheus</td><td>Ajouter Alertmanager pour envoyer les alertes Prometheus par e-mail ou Discord (aujourd'hui visibles dans Prometheus et Grafana ; Uptime Kuma notifie déjà les pannes)</td></tr>
+    <tr><td>Authentification</td><td>Cookie <code>HttpOnly</code> au lieu de <code>localStorage</code>, jeton de rafraîchissement, verrouillage de compte</td></tr>
+    <tr><td>Frontend</td><td>Migrer de Create React App (non maintenu) vers Vite, et passer à React Router 7</td></tr>
+    <tr><td>Tests</td><td>Intégrer le parcours navigateur (Playwright) dans la CI, exécuté sur la préproduction après chaque déploiement</td></tr>
+    <tr><td>Retour arrière</td><td>Les images sont taguées par commit : redéployer une version précédente revient à relancer le job de déploiement avec l'ancien tag. À formaliser dans un workflow « rollback »</td></tr>
+  </tbody>
+</table>
+
+<h1>12. Annexe : commandes utiles</h1>
+<pre><span class="c"># Tests en local</span>
+cd backend  &amp;&amp; npm test                 <span class="c"># 33 tests (MongoDB requis)</span>
+cd frontend &amp;&amp; CI=true npm test         <span class="c"># 14 tests</span>
+
+<span class="c"># Lancer l'application en local (Docker)</span>
+docker compose up -d --build                                  <span class="c"># http://127.0.0.1:8081</span>
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
+
+<span class="c"># Sur le VPS (production)</span>
+cd /opt/todo-app
+docker compose -f docker-compose.prod.yml -f docker-compose.monitoring.yml ps
+docker compose -f docker-compose.prod.yml logs -f backend
+curl https://todo.teetom.eu/api/health
+
+<span class="c"># Accès au monitoring par tunnel SSH (depuis le poste)</span>
+ssh -L 3002:127.0.0.1:3002 -L 3003:127.0.0.1:3003 -L 9091:127.0.0.1:9091 root@72.61.162.72
+<span class="c"># Grafana http://localhost:3002 · Uptime Kuma http://localhost:3003 · Prometheus http://localhost:9091</span></pre>
+</div>
+
+</body>
+</html>

@@ -7,7 +7,10 @@ RUN npm ci
 
 COPY . .
 ARG REACT_APP_API_URL=/api
+# Pas de script en ligne dans index.html : indispensable pour la Content-Security-Policy (script-src 'self')
+ENV INLINE_RUNTIME_CHUNK=false
 ENV REACT_APP_API_URL=$REACT_APP_API_URL
+ENV GENERATE_SOURCEMAP=false
 RUN npm run build
 
 # --- Étape 2 : service des fichiers statiques avec Nginx ---

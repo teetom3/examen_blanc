@@ -3,3 +3,6 @@ build
 npm-debug.log
 .env
 .git
+src/__tests__
+src/testUtils
+src/setupTests.js

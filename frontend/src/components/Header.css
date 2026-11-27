@@ -1,9 +1,20 @@
 .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 20px;
-    background-color: #4b6cb7;
-    color: white;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0 20px;
+  background-color: #4b6cb7;
+  color: white;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+/* Le bouton « Déconnexion » a le même aspect que les liens */
+.nav-button {
+  background: none;
+  border: none;
+  color: white;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 0;
 }

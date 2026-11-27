@@ -41,7 +41,13 @@ function metricsMiddleware(req, res, next) {
   res.on('finish', () => {
     // On utilise le chemin "modèle" de la route (/api/tasks/:id) et pas l'URL réelle,
     // sinon chaque ID de tâche créerait une nouvelle série de métriques.
-    const route = req.route ? req.baseUrl + req.route.path : 'non_trouvee';
+    // Requête rejetée avant d'atteindre une route (ex. 401 du middleware d'authentification) :
+    // on garde le chemin réel en remplaçant les identifiants MongoDB par :id.
+    // Seules les vraies routes inconnues (404) sont regroupées sous "non_trouvee".
+    let route;
+    if (req.route) route = req.baseUrl + req.route.path;
+    else if (res.statusCode === 404) route = 'non_trouvee';
+    else route = req.originalUrl.split('?')[0].replace(/[0-9a-f]{24}/gi, ':id');
     end({ method: req.method, route, status_code: res.statusCode });
   });
   next();

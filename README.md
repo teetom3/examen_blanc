@@ -297,3 +297,26 @@ npm test           # toujours relancer les tests après une mise à jour
 ```
 
 `npm audit fix --force` installe des versions majeures, qui peuvent casser l'application. Ne l'utiliser qu'en sachant ce qui change, et après avoir lu les notes de version.
+
+---
+
+## 7. Bugs et failles corrigés – E27 / E28
+
+Le détail de chaque bug (B1 à B12) et de chaque faille (S1 à S10) est dans le [CHANGELOG.md](CHANGELOG.md), version 1.1.0 : cause, correction, fichiers modifiés. Les plus importants :
+
+- **IDOR** : un utilisateur pouvait modifier ou supprimer les tâches des autres. Toutes les requêtes filtrent désormais sur le propriétaire.
+- **Injection NoSQL**, **absence de validation**, **force brute**, **CORS ouvert**, **secret JWT faible**, **en-têtes de sécurité** : tous corrigés.
+- **XSS** : analysé et non exploitable grâce à l'échappement de React. Une Content-Security-Policy a été ajoutée par précaution.
+- **Bugs fonctionnels** : affichage immédiat des tâches, messages d'erreur, titre vide, session expirée, case « terminée », routes protégées.
+
+### Lancer les tests
+
+```bash
+# Backend : 33 tests d'intégration (nécessite MongoDB, par ex. : docker run -d -p 27017:27017 mongo:7)
+cd backend && npm test
+
+# Frontend : 14 tests de composants
+cd frontend && CI=true npm test
+```
+
+Les mêmes tests sont lancés automatiquement par le pipeline CI/CD à chaque push.
