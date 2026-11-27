@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 15s       # fréquence de collecte des métriques
+  evaluation_interval: 15s   # fréquence d'évaluation des règles d'alerte
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # Métriques de l'API (prom-client), via le réseau Docker interne
+  - job_name: todo-backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['backend:5000']
+
+  # Prometheus se surveille lui-même
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']

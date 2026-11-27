@@ -1,0 +1,148 @@
+name: CI/CD
+
+# Deux environnements :
+#   - branche develop -> PRÉPROD  (https://preprod-todo.teetom.eu, /opt/todo-app-preprod sur le VPS)
+#   - branche main    -> PROD     (https://todo.teetom.eu,         /opt/todo-app sur le VPS)
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+
+jobs:
+  # 1. Installation + tests du backend (avec une vraie base MongoDB)
+  backend:
+    name: Backend - install & test
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=critical
+      - run: npm test
+        env:
+          MONGO_URI: mongodb://localhost:27017/exam_practice_test
+          JWT_SECRET: ci-test-secret
+
+  # 2. Installation + tests + build du frontend
+  frontend:
+    name: Frontend - install, test & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test -- --watchAll=false --passWithNoTests
+        env:
+          CI: true
+      - run: npm run build
+
+  # 3. Construction des images Docker et push vers GitHub Container Registry
+  #    main    -> tags :latest  + :<sha>
+  #    develop -> tags :develop + :<sha>
+  docker:
+    name: Build & push des images
+    needs: [backend, frontend]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [backend, frontend]
+    env:
+      CHANNEL_TAG: ${{ github.ref_name == 'main' && 'latest' || 'develop' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.service }}:${{ env.CHANNEL_TAG }}
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.service }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  # 4. Déploiement sur le VPS (préprod ou prod selon la branche)
+  deploy:
+    name: Déploiement (${{ github.ref_name == 'main' && 'production' || 'preprod' }})
+    needs: docker
+    runs-on: ubuntu-latest
+    # Les environnements GitHub permettent d'ajouter une validation manuelle avant la prod
+    # (Settings > Environments > production > Required reviewers)
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'preprod' }}
+      url: ${{ github.ref_name == 'main' && 'https://todo.teetom.eu' || 'https://preprod-todo.teetom.eu' }}
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DEPLOY_DIR: ${{ github.ref_name == 'main' && '/opt/todo-app' || '/opt/todo-app-preprod' }}
+      # Le monitoring (Prometheus, Grafana, Uptime Kuma) ne tourne qu'avec la prod
+      COMPOSE_FILES: ${{ github.ref_name == 'main' && '-f docker-compose.prod.yml -f docker-compose.monitoring.yml' || '-f docker-compose.prod.yml' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copie des fichiers de déploiement
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: docker-compose.prod.yml,docker-compose.monitoring.yml,monitoring
+          target: ${{ env.DEPLOY_DIR }}
+
+      - name: Pull des nouvelles images et redémarrage
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -e
+            cd ${{ env.DEPLOY_DIR }}
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+            export TAG=${{ github.sha }}
+            docker compose ${{ env.COMPOSE_FILES }} pull
+            docker compose ${{ env.COMPOSE_FILES }} up -d --remove-orphans
+            docker logout ghcr.io
+            docker image prune -f
+            APP_PORT=$(grep '^APP_PORT=' .env | cut -d= -f2)
+            for i in $(seq 1 12); do
+              if curl -fsS "http://127.0.0.1:${APP_PORT}/api/health"; then echo; echo "Déploiement OK"; exit 0; fi
+              sleep 5
+            done
+            echo "L'application ne répond pas après le déploiement" >&2
+            docker compose ${{ env.COMPOSE_FILES }} logs --tail 50 backend
+            exit 1

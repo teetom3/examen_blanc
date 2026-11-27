@@ -1,0 +1,57 @@
+groups:
+  - name: todo-app
+    rules:
+      # 1. L'API ne répond plus (Prometheus n'arrive plus à collecter ses métriques)
+      - alert: ApiDown
+        expr: up{job="todo-backend"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API todo-backend injoignable"
+          description: "Prometheus n'arrive plus à joindre le backend depuis plus d'1 minute."
+
+      # 2. La base de données est déconnectée
+      - alert: DatabaseDown
+        expr: app_mongodb_connected == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MongoDB déconnecté"
+          description: "Le backend a perdu sa connexion à MongoDB depuis plus d'1 minute."
+
+      # 3. Latence élevée : 95 % des requêtes doivent répondre en moins de 500 ms
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket[5m]))
+          ) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latence p95 > 500 ms"
+          description: "Le 95e percentile de latence est de {{ $value | humanizeDuration }} depuis 5 minutes."
+
+      # 4. Taux d'erreurs serveur (5xx) supérieur à 5 %
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_request_duration_seconds_count{status_code=~"5.."}[5m]))
+            / sum(rate(http_request_duration_seconds_count[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Taux d'erreur 5xx > 5 %"
+          description: "{{ $value | humanizePercentage }} des requêtes échouent avec une erreur serveur."
+
+      # 5. Consommation mémoire anormale du backend
+      - alert: HighMemoryUsage
+        expr: process_resident_memory_bytes{job="todo-backend"} > 300 * 1024 * 1024
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mémoire du backend > 300 Mo"
+          description: "Le backend utilise {{ $value | humanize1024 }}o de RAM depuis 10 minutes (fuite mémoire ?)."

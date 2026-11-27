@@ -1,0 +1,48 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Pas de "ports" : MongoDB n'est accessible que depuis le réseau Docker interne
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      MONGO_URI: mongodb://mongo:27017/exam_practice_db
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET doit être défini dans le fichier .env}
+      PORT: 5000
+      LOG_LEVEL: ${LOG_LEVEL:-http}
+    volumes:
+      - backend_logs:/app/logs
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        REACT_APP_API_URL: /api
+    restart: unless-stopped
+    depends_on:
+      - backend
+    # Exposé uniquement en local : le Nginx du VPS fait le reverse proxy du sous-domaine vers ce port
+    ports:
+      - "127.0.0.1:${APP_PORT:-8081}:80"
+
+volumes:
+  mongo_data:
+  backend_logs:
