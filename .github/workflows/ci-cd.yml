@@ -34,7 +34,8 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
-      - run: npm audit --omit=dev --audit-level=critical
+      # Bloque le pipeline si une dépendance de production a une faille high ou critical
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm test
         env:
           MONGO_URI: mongodb://localhost:27017/exam_practice_test
@@ -55,6 +56,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      # Seules les dépendances envoyées au navigateur sont auditées (react-scripts est en devDependencies)
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm test -- --watchAll=false --passWithNoTests
         env:
           CI: true

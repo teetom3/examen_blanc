@@ -269,3 +269,31 @@ La préproduction est une copie de la production, utilisée pour valider une ver
 3. Après validation en préprod, on ouvre une pull request `develop` → `main`. Une fois fusionnée, la version est **déployée en production**.
 
 Dans GitHub (*Settings → Environments → production*), on peut ajouter une **validation manuelle obligatoire** avant chaque déploiement en production.
+
+---
+
+## 6. Sécurité des dépendances (npm audit) – E28
+
+Le pipeline CI/CD lance `npm audit --omit=dev --audit-level=high` sur le backend et sur le frontend. Si une dépendance utilisée en production présente une faille de gravité **haute** ou **critique**, le pipeline s'arrête : rien n'est construit ni déployé.
+
+- `--omit=dev` : seules les dépendances de production sont auditées. Les outils de test et de compilation (Jest, `react-scripts`) ne sont pas exécutés en production.
+- `--audit-level=high` : les failles faibles et modérées sont signalées dans le log, mais ne bloquent pas le pipeline.
+
+Cette vérification a bloqué les premiers déploiements : `mongoose` et `proxy-addr` présentaient des failles critiques (injection NoSQL, usurpation d'IP). Elles ont été corrigées par des mises à jour mineures. Le détail de chaque vulnérabilité, des versions corrigées et des risques acceptés est dans le [CHANGELOG.md](CHANGELOG.md).
+
+Vérifier en local :
+
+```bash
+cd backend  && npm audit --omit=dev
+cd frontend && npm audit --omit=dev
+```
+
+Corriger :
+
+```bash
+npm audit fix      # mises à jour compatibles uniquement : à privilégier
+npm install        # nécessaire si npm audit fix a été lancé avec --omit=dev (il supprime les dépendances de dev)
+npm test           # toujours relancer les tests après une mise à jour
+```
+
+`npm audit fix --force` installe des versions majeures, qui peuvent casser l'application. Ne l'utiliser qu'en sachant ce qui change, et après avoir lu les notes de version.
